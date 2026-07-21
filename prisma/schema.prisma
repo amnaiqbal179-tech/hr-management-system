@@ -1,0 +1,133 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum ProjectStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+  CANCELLED
+}
+
+model Company {
+  id          String        @id @default(uuid())
+  name        String        @unique
+  email       String        @unique
+  phone       String
+  address     String
+  website     String?
+  status      Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  designations Designation[]
+  employees    Employee[]
+  projects     Project[]
+  salaries     Salary[]
+}
+
+model Designation {
+  id          String     @id @default(uuid())
+  title       String
+  description String?
+  companyId   String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  company     Company    @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  employees   Employee[]
+}
+
+model Employee {
+  id            String           @id @default(uuid())
+  employeeCode  String           @unique
+  firstName     String
+  lastName      String
+  email         String           @unique
+  phone         String
+  address       String
+  joiningDate   DateTime
+  status        EmployeeStatus   @default(ACTIVE)
+  companyId     String
+  designationId String
+  managerId     String?          
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  company       Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  designation   Designation      @relation(fields: [designationId], references: [id], onDelete: Restrict)
+  
+  manager       Employee?        @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  subordinates  Employee[]       @relation("EmployeeManager")
+
+  salaries      Salary[]
+  projects      ProjectEmployee[]
+}
+
+model Salary {
+  id            String        @id @default(uuid())
+  employeeId    String
+  companyId     String
+  month         Int           // 1 to 12
+  year          Int
+  basicSalary   Float
+  allowances    Float         @default(0)
+  bonus         Float         @default(0)
+  deductions    Float         @default(0)
+  netSalary     Float         // Calculated on backend: basic + allowances + bonus - deductions
+  paymentStatus PaymentStatus @default(PENDING)
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  employee      Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, month, year]) // Rule: Only one salary record per employee per month/year
+}
+
+model Project {
+  id          String           @id @default(uuid())
+  name        String
+  description String?
+  startDate   DateTime
+  endDate     DateTime?
+  status      ProjectStatus    @default(PLANNED)
+  companyId   String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  company     Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  employees   ProjectEmployee[]
+}
+
+model ProjectEmployee {
+  id         String   @id @default(uuid())
+  projectId  String
+  employeeId String
+  role       String   // e.g. "Frontend Developer", "Project Manager"
+  assignedAt DateTime @default(now())
+
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, employeeId]) // Rule: Same employee cannot be assigned to the same project twice
+}
