@@ -1,82 +1,80 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { Pool } from 'pg';
+import { prisma } from '@/lib/prisma';
+import { verifyAuth } from '@/lib/auth';
 
-const connectionString = process.env.DATABASE_URL;
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+// GET: Fetch all employees (Protected with JWT)
+export async function GET(request: Request) {
+  // 1. Check authentication token
+  const auth = await verifyAuth(request);
+  if ('error' in auth) {
+    return NextResponse.json(
+      { success: false, message: auth.error },
+      { status: auth.status }
+    );
+  }
 
-// GET: Fetch all employees with Company, Designation, and Manager details
-export async function GET() {
   try {
     const employees = await prisma.employee.findMany({
       include: {
         company: true,
         designation: true,
-        manager: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            employeeCode: true,
-          },
-        },
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: { createdAt: 'desc' },
     });
-
-    return NextResponse.json({ success: true, data: employees }, { status: 200 });
+    return NextResponse.json({ success: true, data: employees });
   } catch (error) {
-    console.error('Error fetching employees:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch employees' }, { status: 500 });
+    console.error("Fetch employees error:", error);
+    return NextResponse.json(
+      { success: false, error: 'Failed to fetch employees' },
+      { status: 500 }
+    );
   }
 }
 
-// POST: Register a new employee
+// POST: Add new employee (Protected with JWT)
 export async function POST(request: Request) {
+  // 1. Check authentication token
+  const auth = await verifyAuth(request);
+  if ('error' in auth) {
+    return NextResponse.json(
+      { success: false, message: auth.error },
+      { status: auth.status }
+    );
+  }
+
   try {
     const body = await request.json();
-    const {
-      employeeCode,
-      firstName,
-      lastName,
-      email,
-      phone,
-      address,
-      joiningDate,
-      status,
-      companyId,
-      designationId,
-      managerId,
-    } = body;
+
+    // Basic validation
+    if (!body.employeeCode || !body.firstName || !body.email) {
+      return NextResponse.json(
+        { success: false, message: 'Missing required employee fields' },
+        { status: 400 }
+      );
+    }
 
     const newEmployee = await prisma.employee.create({
       data: {
-        employeeCode,
-        firstName,
-        lastName,
-        email,
-        phone,
-        address,
-        joiningDate: new Date(joiningDate),
-        status: status ?? 'ACTIVE',
-        companyId,
-        designationId,
-        managerId: managerId || null,
-      },
-      include: {
-        company: true,
-        designation: true,
+        employeeCode: body.employeeCode,
+        firstName: body.firstName,
+        lastName: body.lastName,
+        email: body.email,
+        phone: body.phone,
+        address: body.address,
+        joiningDate: body.joiningDate ? new Date(body.joiningDate) : new Date(),
+        status: body.status || 'ACTIVE',
+        companyId: body.companyId,
+        designationId: body.designationId,
+        managerId: body.managerId || null,
       },
     });
 
     return NextResponse.json({ success: true, data: newEmployee }, { status: 201 });
-  } catch (error) {
-    console.error('Error creating employee:', error);
-    return NextResponse.json({ success: false, error: 'Failed to create employee' }, { status: 500 });
+  } catch (error: any) {
+    console.error("Create employee error:", error);
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to create employee' },
+      { status: 500 }
+    );
   }
 }

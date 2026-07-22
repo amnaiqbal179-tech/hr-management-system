@@ -1,15 +1,17 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { Pool } from 'pg';
+import { prisma } from '@/lib/prisma';
+import { verifyAuth } from '@/lib/auth';
 
-const connectionString = process.env.DATABASE_URL;
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+// GET: Fetch all projects with Company and assigned Employees (Protected)
+export async function GET(request: Request) {
+  const auth = await verifyAuth(request);
+  if ('error' in auth) {
+    return NextResponse.json(
+      { success: false, message: auth.error },
+      { status: auth.status }
+    );
+  }
 
-// GET: Fetch all projects with Company and assigned Employees
-export async function GET() {
   try {
     const projects = await prisma.project.findMany({
       include: {
@@ -45,11 +47,23 @@ export async function GET() {
   }
 }
 
-// POST: Create a new project
+// POST: Create a new project (Protected)
 export async function POST(request: Request) {
+  const auth = await verifyAuth(request);
+  if ('error' in auth) {
+    return NextResponse.json(
+      { success: false, message: auth.error },
+      { status: auth.status }
+    );
+  }
+
   try {
     const body = await request.json();
     const { name, description, startDate, endDate, status, companyId } = body;
+
+    if (!name || !companyId) {
+      return NextResponse.json({ success: false, message: 'Name and companyId are required' }, { status: 400 });
+    }
 
     const newProject = await prisma.project.create({
       data: {

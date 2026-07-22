@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { protectRoute } from "@/lib/guard";
 import { prisma } from "@/lib/prisma";
 
 interface Params {
@@ -12,6 +13,9 @@ export async function GET(
   req: NextRequest,
   { params }: Params
 ) {
+  const { error } = protectRoute(req);
+  if (error) return error;
+
   try {
     const { id } = await params;
 
@@ -47,6 +51,9 @@ export async function PUT(
   req: NextRequest,
   { params }: Params
 ) {
+  const { error } = protectRoute(req);
+  if (error) return error;
+
   try {
     const { id } = await params;
     const body = await req.json();
@@ -72,6 +79,9 @@ export async function DELETE(
   req: NextRequest,
   { params }: Params
 ) {
+  const { error } = protectRoute(req);
+  if (error) return error;
+
   try {
     const { id } = await params;
 

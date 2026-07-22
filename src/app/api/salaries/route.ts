@@ -1,15 +1,17 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { Pool } from 'pg';
+import { prisma } from '@/lib/prisma';
+import { verifyAuth } from '@/lib/auth';
 
-const connectionString = process.env.DATABASE_URL;
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+// GET: Fetch all salary records with Employee and Company details (Protected)
+export async function GET(request: Request) {
+  const auth = await verifyAuth(request);
+  if ('error' in auth) {
+    return NextResponse.json(
+      { success: false, message: auth.error },
+      { status: auth.status }
+    );
+  }
 
-// GET: Fetch all salary records with Employee and Company details
-export async function GET() {
   try {
     const salaries = await prisma.salary.findMany({
       include: {
@@ -42,13 +44,24 @@ export async function GET() {
   }
 }
 
-// POST: Create/Calculate a new salary record
+// POST: Create/Calculate a new salary record (Protected)
 export async function POST(request: Request) {
+  const auth = await verifyAuth(request);
+  if ('error' in auth) {
+    return NextResponse.json(
+      { success: false, message: auth.error },
+      { status: auth.status }
+    );
+  }
+
   try {
     const body = await request.json();
     const { employeeId, companyId, month, year, basicSalary, allowances, bonus, deductions, paymentStatus } = body;
 
-    // Automatic backend netSalary calculation rule
+    if (!employeeId || !companyId || !month || !year || !basicSalary) {
+      return NextResponse.json({ success: false, message: 'Missing required salary fields' }, { status: 400 });
+    }
+
     const parsedBasic = Number(basicSalary) || 0;
     const parsedAllowances = Number(allowances) || 0;
     const parsedBonus = Number(bonus) || 0;

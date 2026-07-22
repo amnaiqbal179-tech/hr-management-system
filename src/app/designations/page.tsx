@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { 
   LayoutDashboard, 
   Users, 
@@ -20,30 +21,104 @@ import {
   Edit, 
   Trash2, 
   ChevronRight,
-  X
+  X,
+  LogOut
 } from "lucide-react";
 import { DesignationProvider, useDesignation } from "@/context/DesignationContext";
 
 function DesignationsContent() {
-  const { designations, addDesignation } = useDesignation();
+  const router = useRouter();
+  const { designations, addDesignation, setDesignations } = useDesignation();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [branch, setBranch] = useState("Canada");
   const [department, setDepartment] = useState("Technology");
   const [designationName, setDesignationName] = useState("");
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  // Fetch Designations from API with Token & 401 Handling
+  useEffect(() => {
+    fetchDesignations();
+  }, []);
+
+  const fetchDesignations = async () => {
+    try {
+      const token = localStorage.getItem("hr_token");
+
+      const res = await fetch("/api/designations", {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
+
+      if (res.status === 401) {
+        localStorage.removeItem("hr_token");
+        localStorage.removeItem("hr_user");
+        router.push("/login");
+        return;
+      }
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDesignations(data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch designations:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle Logout
+  const handleLogout = () => {
+    localStorage.removeItem("hr_token");
+    localStorage.removeItem("hr_user");
+    router.push("/login");
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!designationName) return;
 
-    addDesignation({
-      branch,
-      department,
-      designationName,
-    });
+    try {
+      const token = localStorage.getItem("hr_token");
 
-    setDesignationName("");
-    setIsModalOpen(false);
+      const res = await fetch("/api/designations", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          branch,
+          department,
+          title: designationName, // API ke mutabiq title ya designationName
+        }),
+      });
+
+      if (res.status === 401) {
+        localStorage.removeItem("hr_token");
+        localStorage.removeItem("hr_user");
+        router.push("/login");
+        return;
+      }
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        addDesignation({
+          branch,
+          department,
+          designationName,
+        });
+        setDesignationName("");
+        setIsModalOpen(false);
+        fetchDesignations();
+      } else {
+        alert(data.message || "Failed to create designation");
+      }
+    } catch (error) {
+      console.error("Error creating designation:", error);
+    }
   };
 
   return (
@@ -60,12 +135,12 @@ function DesignationsContent() {
         </div>
 
         <nav className="mt-2 space-y-1 px-4 text-sm font-medium flex-1">
-          <Link href="/" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition">
+          <Link href="/" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition text-white/90">
             <LayoutDashboard size={18} /> Dashboard
           </Link>
           
           <div>
-            <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/20 font-semibold cursor-pointer">
+            <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/20 font-semibold cursor-pointer text-white">
               <div className="flex items-center gap-3">
                 <Users size={18} /> Employee
               </div>
@@ -73,23 +148,33 @@ function DesignationsContent() {
             </div>
             <div className="pl-11 pr-4 py-2 space-y-2 text-xs font-normal">
               <Link href="/employees" className="block py-1.5 text-white/80 hover:text-white">• Employee</Link>
-              <Link href="/designations" className="block py-1.5 text-white font-medium">• Designation</Link>
+              <Link href="/designations" className="block py-1.5 text-white font-bold">• Designation</Link>
               <Link href="#" className="block py-1.5 text-white/80 hover:text-white">• Documents</Link>
               <Link href="#" className="block py-1.5 text-white/80 hover:text-white">• Assets</Link>
             </div>
           </div>
 
-          <div className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-white/10 transition cursor-pointer">
+          <div className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-white/10 transition cursor-pointer text-white/90">
             <div className="flex items-center gap-3"><FileText size={18} /> Salary</div>
             <ChevronRight size={16} />
           </div>
 
-          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"><FolderKanban size={18} /> Projects</Link>
-          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"><Clock size={18} /> Time Sheet</Link>
-          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"><MessageSquare size={18} /> Messages</Link>
-          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"><Users size={18} /> Users</Link>
-          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"><Shield size={18} /> Role</Link>
+          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition text-white/90"><FolderKanban size={18} /> Projects</Link>
+          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition text-white/90"><Clock size={18} /> Time Sheet</Link>
+          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition text-white/90"><MessageSquare size={18} /> Messages</Link>
+          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition text-white/90"><Users size={18} /> Users</Link>
+          <Link href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition text-white/90"><Shield size={18} /> Role</Link>
         </nav>
+
+        {/* Sidebar Logout Button */}
+        <div className="p-4 border-t border-white/10">
+          <button 
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-white transition text-sm font-semibold"
+          >
+            <LogOut size={18} /> Logout
+          </button>
+        </div>
       </aside>
 
       {/* Main Content */}
@@ -155,19 +240,23 @@ function DesignationsContent() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 text-slate-700">
-                  {designations.length === 0 ? (
+                  {loading ? (
+                    <tr>
+                      <td colSpan={5} className="text-center py-16 text-slate-400">Loading designations...</td>
+                    </tr>
+                  ) : designations.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="text-center py-16 text-slate-400">
                         No designations added yet. Click on <span className="text-[#00A8CC] font-medium">Add Designation</span>.
                       </td>
                     </tr>
                   ) : (
-                    designations.map((item) => (
-                      <tr key={item.sNo} className="hover:bg-slate-50/80 transition">
-                        <td className="py-4 px-4 font-medium text-slate-900">{item.sNo}</td>
-                        <td className="py-4 px-4">{item.branch}</td>
-                        <td className="py-4 px-4">{item.department}</td>
-                        <td className="py-4 px-4 font-semibold text-slate-800">{item.designationName}</td>
+                    designations.map((item, index) => (
+                      <tr key={item.id || index} className="hover:bg-slate-50/80 transition">
+                        <td className="py-4 px-4 font-medium text-slate-900">{item.sNo || index + 1}</td>
+                        <td className="py-4 px-4">{item.branch || item.company?.name || "Canada"}</td>
+                        <td className="py-4 px-4">{item.department || "Technology"}</td>
+                        <td className="py-4 px-4 font-semibold text-slate-800">{item.designationName || item.title}</td>
                         <td className="py-4 px-4">
                           <div className="flex items-center justify-center gap-2">
                             <button className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 transition"><Eye size={16} /></button>

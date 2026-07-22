@@ -1,101 +1,95 @@
-"use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    router.push("/employees");
+    setError('');
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || 'Invalid email or password');
+      }
+
+      // Save token to localStorage
+      localStorage.setItem('hr_token', data.token);
+      localStorage.setItem('hr_user', JSON.stringify(data.user));
+
+      // Redirect to dashboard
+      router.push('/');
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-white relative overflow-hidden flex flex-col justify-between">
-      {/* Background Split Color Layout */}
-      <div className="absolute inset-0 grid grid-cols-1 lg:grid-cols-2 z-0 pointer-events-none">
-        <div className="bg-white h-full"></div>
-        <div className="bg-[#00A8CC] h-full"></div>
+    <div className="flex min-h-screen items-center justify-center bg-gray-900 px-4">
+      <div className="w-full max-w-md rounded-lg bg-gray-800 p-8 shadow-md">
+        <h2 className="mb-6 text-center text-2xl font-bold text-white">HR System Login</h2>
+        
+        {error && <div className="mb-4 rounded bg-red-500/10 p-3 text-sm text-red-400">{error}</div>}
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-300">Email Address</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2.5 text-white focus:border-indigo-500 focus:outline-none"
+              placeholder="admin@hr.com"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-300">Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1 w-full rounded border border-gray-700 bg-gray-900 p-2.5 text-white focus:border-indigo-500 focus:outline-none"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+          >
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
+        </form>
+
+        <p className="mt-4 text-center text-sm text-gray-400">
+          Don't have an account?{' '}
+          <Link href="/signup" className="text-indigo-400 hover:underline">
+            Sign up
+          </Link>
+        </p>
       </div>
-
-      {/* Top Header / Navigation Bar */}
-      <header className="relative z-10 max-w-7xl w-full mx-auto px-6 py-6 flex items-center justify-between">
-        {/* Logo */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center text-[#00A8CC] font-black text-2xl tracking-tighter">
-            <svg className="w-8 h-8 mr-1" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2L2 22h20L12 2zm0 3.83L18.17 20H5.83L12 5.83z" />
-            </svg>
-            anez
-          </div>
-        </div>
-
-        {/* Links & Language */}
-        <div className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-          <a href="#" className="hover:text-[#00A8CC] transition">About Us</a>
-          <span className="text-slate-300">|</span>
-          <a href="#" className="hover:text-[#00A8CC] transition">Terms and Conditions</a>
-          <span className="text-slate-300">|</span>
-          <a href="#" className="hover:text-[#00A8CC] transition">Privacy Policy</a>
-          
-          <div className="flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-lg cursor-pointer text-slate-700 ml-4">
-            <span>English</span>
-            <ChevronDown size={14} />
-          </div>
-        </div>
-      </header>
-
-      {/* Main Login Card & Illustrations Section */}
-      <main className="relative z-10 max-w-6xl w-full mx-auto px-6 flex items-center justify-center my-auto py-12">
-        <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 p-8 md:p-12 max-w-md w-full relative z-20">
-          <h1 className="text-3xl font-bold text-slate-900 mb-8 tracking-tight">Login</h1>
-
-          <form onSubmit={handleLogin} className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="company@example.com"
-                required
-                className="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#00A8CC] focus:outline-none text-slate-800 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="123456789"
-                required
-                className="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#00A8CC] focus:outline-none text-slate-800 text-sm"
-              />
-            </div>
-
-            <div className="text-left">
-              <a href="#" className="text-sm font-medium text-[#00A8CC] hover:underline">
-                Forgot Your Password?
-              </a>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-[#00A8CC] hover:bg-[#0092b3] text-white font-semibold py-4 rounded-xl transition shadow-lg shadow-cyan-500/20 text-sm"
-            >
-              Login
-            </button>
-          </form>
-        </div>
-      </main>
-
-      {/* Bottom Footer Spacing */}
-      <div className="relative z-10 py-6"></div>
     </div>
   );
 }

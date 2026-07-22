@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Building2, Plus, Mail, Phone, MapPin, Globe, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Building2, Plus, Mail, Phone, MapPin, Globe, CheckCircle2, ArrowLeft, LogOut } from 'lucide-react';
 import Link from 'next/link';
 
 interface Company {
@@ -20,6 +21,7 @@ interface Company {
 }
 
 export default function CompaniesPage() {
+  const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -32,9 +34,25 @@ export default function CompaniesPage() {
   const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Fetch Companies with Token & 401 Handling
   async function fetchCompanies() {
     try {
-      const res = await fetch('/api/companies');
+      const token = localStorage.getItem('hr_token');
+
+      const res = await fetch('/api/companies', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      // Handle token expiration / unauthorized
+      if (res.status === 401) {
+        localStorage.removeItem('hr_token');
+        localStorage.removeItem('hr_user');
+        router.push('/login');
+        return;
+      }
+
       const data = await res.json();
       if (data.success) {
         setCompanies(data.data);
@@ -50,16 +68,36 @@ export default function CompaniesPage() {
     fetchCompanies();
   }, []);
 
+  // Logout Handler
+  const handleLogout = () => {
+    localStorage.removeItem('hr_token');
+    localStorage.removeItem('hr_user');
+    router.push('/login');
+  };
+
+  // Create Company with Token
   const handleCreateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
 
     try {
+      const token = localStorage.getItem('hr_token');
+
       const res = await fetch('/api/companies', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ name, email, phone, address, website, status: true }),
       });
+
+      if (res.status === 401) {
+        localStorage.removeItem('hr_token');
+        localStorage.removeItem('hr_user');
+        router.push('/login');
+        return;
+      }
 
       const data = await res.json();
       if (data.success) {
@@ -99,12 +137,22 @@ export default function CompaniesPage() {
             View and manage all corporate branches, offices, and connected tenant data.
           </p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg text-sm transition shadow-lg shadow-indigo-600/20"
-        >
-          <Plus className="w-4 h-4" /> Add New Company
-        </button>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowModal(true)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg text-sm transition shadow-lg shadow-indigo-600/20"
+          >
+            <Plus className="w-4 h-4" /> Add New Company
+          </button>
+          
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-4 py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 font-medium rounded-lg text-sm transition"
+          >
+            <LogOut className="w-4 h-4" /> Logout
+          </button>
+        </div>
       </div>
 
       {/* Companies Grid */}
