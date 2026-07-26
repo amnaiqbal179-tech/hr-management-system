@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 interface Params {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 // GET Single Company
@@ -13,9 +13,10 @@ export async function GET(
   { params }: Params
 ) {
   try {
+    const resolvedParams = await params;
     const company = await prisma.company.findUnique({
       where: {
-        id: Number(params.id),
+        id: Number(resolvedParams.id),
       },
     });
 
@@ -42,11 +43,12 @@ export async function PUT(
   { params }: Params
 ) {
   try {
+    const resolvedParams = await params;
     const body = await req.json();
 
     const company = await prisma.company.update({
       where: {
-        id: Number(params.id),
+        id: Number(resolvedParams.id),
       },
       data: body,
     });
@@ -67,10 +69,11 @@ export async function DELETE(
   { params }: Params
 ) {
   try {
+    const resolvedParams = await params;
 
     const employeeCount = await prisma.employee.count({
       where: {
-        companyId: Number(params.id),
+        companyId: Number(resolvedParams.id),
       },
     });
 
@@ -86,7 +89,7 @@ export async function DELETE(
 
     await prisma.company.delete({
       where: {
-        id: Number(params.id),
+        id: Number(resolvedParams.id),
       },
     });
 
@@ -99,5 +102,5 @@ export async function DELETE(
       { message: "Delete failed." },
       { status: 500 }
     );
-  }
+  } 
 }
