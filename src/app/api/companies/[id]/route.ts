@@ -16,7 +16,7 @@ export async function GET(
     const resolvedParams = await params;
     const company = await prisma.company.findUnique({
       where: {
-        id: Number(resolvedParams.id),
+        id: resolvedParams.id,
       },
     });
 
@@ -31,7 +31,7 @@ export async function GET(
 
   } catch (error) {
     return NextResponse.json(
-      { message: "Failed." },
+      { message: "Failed to fetch company." },
       { status: 500 }
     );
   }
@@ -48,7 +48,7 @@ export async function PUT(
 
     const company = await prisma.company.update({
       where: {
-        id: Number(resolvedParams.id),
+        id: resolvedParams.id,
       },
       data: body,
     });
@@ -73,15 +73,14 @@ export async function DELETE(
 
     const employeeCount = await prisma.employee.count({
       where: {
-        companyId: Number(resolvedParams.id),
+        companyId: resolvedParams.id,
       },
     });
 
     if (employeeCount > 0) {
       return NextResponse.json(
         {
-          message:
-            "Cannot delete company because employees exist.",
+          message: "Cannot delete company because employees exist.",
         },
         { status: 400 }
       );
@@ -89,7 +88,7 @@ export async function DELETE(
 
     await prisma.company.delete({
       where: {
-        id: Number(resolvedParams.id),
+        id: resolvedParams.id,
       },
     });
 
