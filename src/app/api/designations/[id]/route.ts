@@ -13,11 +13,10 @@ export async function GET(
   { params }: Params
 ) {
   try {
-    const { id } = await params;
-
+    const resolvedParams = await params;
     const designation = await prisma.designation.findUnique({
       where: {
-        id: Number(id),
+        id: resolvedParams.id, // Number() hata diya gaya hai kyunki id String hai
       },
       include: {
         company: true,
@@ -32,9 +31,10 @@ export async function GET(
     }
 
     return NextResponse.json(designation);
+
   } catch (error) {
     return NextResponse.json(
-      { message: "Failed." },
+      { message: "Failed to fetch designation." },
       { status: 500 }
     );
   }
@@ -46,17 +46,18 @@ export async function PUT(
   { params }: Params
 ) {
   try {
-    const { id } = await params;
+    const resolvedParams = await params;
     const body = await req.json();
 
     const designation = await prisma.designation.update({
       where: {
-        id: Number(id),
+        id: resolvedParams.id,
       },
       data: body,
     });
 
     return NextResponse.json(designation);
+
   } catch (error) {
     return NextResponse.json(
       { message: "Update failed." },
@@ -71,21 +72,22 @@ export async function DELETE(
   { params }: Params
 ) {
   try {
-    const { id } = await params;
+    const resolvedParams = await params;
 
     await prisma.designation.delete({
       where: {
-        id: Number(id),
+        id: resolvedParams.id,
       },
     });
 
     return NextResponse.json({
       message: "Designation deleted successfully.",
     });
+
   } catch (error) {
     return NextResponse.json(
       { message: "Delete failed." },
       { status: 500 }
     );
-  }
+  } 
 }
