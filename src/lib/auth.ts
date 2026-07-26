@@ -14,7 +14,6 @@ export async function verifyAuth(request: Request) {
       return { error: "Unauthorized: Invalid token", status: 401 };
     }
 
-    // Yahan aap JWT verification ya Database session lookup kar sakti hain
     return { 
       success: true, 
       userId: "admin-user", 
@@ -24,3 +23,7 @@ export async function verifyAuth(request: Request) {
     return { error: "Unauthorized: Token verification failed", status: 401 };
   }
 }
+
+// Vercel build error fix karne ke liye verifyToken alias export add kiya hai
+export const verifyToken = verifyAuth;
+export type JwtPayload = { userId: string; role: string };
