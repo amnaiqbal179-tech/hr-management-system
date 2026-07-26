@@ -5,11 +5,23 @@ import AdminSidebar from '@/components/AdminSidebar';
 import Header from '@/components/Header';
 import { Building2, Plus, Globe, Mail, Phone, MapPin, X } from 'lucide-react';
 
+interface Company {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  website?: string;
+  employees?: number;
+  projects?: number;
+  roles?: number;
+}
+
 export default function CompaniesPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [companies, setCompanies] = useState([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
 
   const [newCompany, setNewCompany] = useState({
     name: '',
@@ -29,7 +41,11 @@ export default function CompaniesPage() {
     try {
       const res = await fetch('/api/companies');
       const result = await res.json();
-      if (result.success) {
+      
+      // Support both array response and wrapped object response
+      if (Array.isArray(result)) {
+        setCompanies(result);
+      } else if (result.success && Array.isArray(result.data)) {
         setCompanies(result.data);
       }
     } catch (err) {
@@ -55,13 +71,14 @@ export default function CompaniesPage() {
 
       const data = await response.json();
 
-      if (response.ok && data.success) {
-        // List ko update karein aur modal close kardein
-        setCompanies([data.data, ...companies]);
+      if (response.ok) {
+        // Nayi company ko list mein shamil karein (chahe data direct ho ya .data mein)
+        const savedCompany = data.data || data;
+        setCompanies([savedCompany, ...companies]);
         setNewCompany({ name: '', email: '', phone: '', location: '', website: '' });
         setIsModalOpen(false);
       } else {
-        alert('Failed to save company!');
+        alert(data.message || 'Failed to save company!');
       }
     } catch (error) {
       console.error('Error saving company:', error);
@@ -95,7 +112,7 @@ export default function CompaniesPage() {
 
           {/* Companies Grid Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {companies.map((comp: any) => (
+            {companies.map((comp) => (
               <div key={comp.id} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm relative">
                 <div className="flex justify-between items-start mb-4">
                   <div className="p-3 bg-blue-50 text-[#00A8CC] rounded-xl">
