@@ -1,33 +1,31 @@
-# 🏢 HR Management System - Full Stack Enterprise Application
+# 🚀 Enterprise Multi-Tenant HR Management System (HRMS)
 
-A comprehensive, secure, and modern **HR Management System** built with Next.js, Prisma, PostgreSQL, and JSON Web Token (JWT) Authentication. This system manages corporate branches, departments, designations, employees, projects, and salary payroll structures with robust role-based access control and security guards.
+A modern, full-stack Human Resource Management System built with Next.js, TypeScript, Prisma, and PostgreSQL, featuring Role-Based Access Control (RBAC), secure JWT cookie authentication, and multi-company operations.
 
 ---
 
-## ✨ Features & Modules
+## 🌟 Key Features
 
-* **🔒 Secure Authentication & Authorization:**
-  * User Signup with input validation (Email regex & password length constraints).
-  * Password hashing using `bcryptjs` (Plain-text passwords are never stored).
-  * JSON Web Token (JWT) generation upon successful login with minimal secure claims (`userId`, `email`, `role`).
-  * Protected API endpoints via a reusable authentication middleware guard (`verifyAuth`).
-  * Automatic `401 Unauthorized` handling with redirection to the login screen.
-* **👥 Employee Management:** Track profiles, company mappings, and job designations.
-* **🏢 Company & Branch Management:** Organize business branches and administrative units.
-* **📁 Designation & Department Control:** Manage organizational hierarchies.
-* **📊 Project Tracking:** Assign employees to projects with timeline and status controls.
-* **💰 Payroll & Salary Calculator:** Automated net salary calculations (Basic + Allowances + Bonus - Deductions).
+* **Role-Based Access Control (RBAC)**: Secure multi-tier authentication supporting **Admin**, **HR**, and **Employee** roles with customized dashboard views.
+* **Secure Authentication & Middleware**: Protected routes using Next.js Middleware and secure HTTP-only cookies/tokens to prevent unauthorized access.
+* **Employee Lifecycle Management**: Add, update, view, and manage employee records with seamless database integration.
+* **Multi-Company & Department Architecture**: Manage multi-tenant organizations, departments, and designations efficiently.
+* **Database Synchronization**: Built using Prisma ORM connected with a production-ready PostgreSQL database (Neon).
 
 ---
 
 ## 🛠️ Tech Stack
 
-* **Frontend & Backend:** Next.js (App Router, Server Actions, API Routes)
-* **Database & ORM:** PostgreSQL, Prisma ORM
-* **Security & Auth:** `bcryptjs`, `jsonwebtoken`
-* **Styling & Icons:** Tailwind CSS, Lucide React
+* **Frontend**: Next.js (App Router), React, TypeScript, Tailwind CSS, Lucide Icons
+* **Backend**: Next.js Server Actions & API Route Handlers
+* **Database & ORM**: PostgreSQL (Neon), Prisma ORM
+* **Authentication**: Cookie-based Session Management, JWT
 
 ---
 
-## 🚀 Getting Started & Installation
+## ⚙️ Getting Started Locally
 
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/AapkaUsername/hr-management-system.git](https://github.com/AapkaUsername/hr-management-system.git)
+cd hr-management-system
