@@ -11,7 +11,9 @@ export async function GET(req: Request) {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = verifyToken(token) as { userId: string } | null;
+    
+    // Yahan await lagaya hai kyunki verifyToken async function hai
+    const decoded = (await verifyToken(req)) as { userId: string } | null;
 
     if (!decoded || !decoded.userId) {
       return NextResponse.json({ message: "Invalid or expired token" }, { status: 401 });
