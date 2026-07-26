@@ -1,87 +1,70 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { verifyAuth } from '@/lib/auth';
+// Agar prisma use karna ho:
+// import { prisma } from '@/lib/prisma';
 
-// GET: Fetch all projects with Company and assigned Employees (Protected)
-export async function GET(request: Request) {
-  const auth = await verifyAuth(request);
-  if ('error' in auth) {
-    return NextResponse.json(
-      { success: false, message: auth.error },
-      { status: auth.status }
-    );
-  }
+let dbProjects = [
+  {
+    id: 1,
+    title: 'Mobile App Integration',
+    description: 'Developing React Native cross-platform app sync',
+    company: 'Nexus Innovations',
+    status: 'IN_PROGRESS',
+    startDate: '4/1/2026',
+    deadline: '',
+    teamMembers: '1 Members',
+  },
+  {
+    id: 2,
+    title: 'SaaS E-Commerce Redesign',
+    description: 'Modernizing frontend layout using Next.js and Tailwind',
+    company: 'Nexus Innovations',
+    status: 'COMPLETED',
+    startDate: '2/1/2026',
+    deadline: '7/1/2026',
+    teamMembers: '1 Members',
+  },
+  {
+    id: 3,
+    title: 'AI Analytics Dashboard',
+    description: 'Building machine learning predictive models',
+    company: 'TechCorp Global',
+    status: 'PLANNED',
+    startDate: '3/1/2026',
+    deadline: '',
+    teamMembers: '1 Members',
+  },
+];
 
+export async function GET() {
   try {
-    const projects = await prisma.project.findMany({
-      include: {
-        company: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        employees: {
-          include: {
-            employee: {
-              select: {
-                id: true,
-                employeeCode: true,
-                firstName: true,
-                lastName: true,
-                email: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
-
-    return NextResponse.json({ success: true, data: projects }, { status: 200 });
+    // Database fetch (Prisma):
+    // const projects = await prisma.project.findMany();
+    return NextResponse.json({ success: true, data: dbProjects });
   } catch (error) {
-    console.error('Error fetching projects:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch projects' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Failed to fetch' }, { status: 500 });
   }
 }
 
-// POST: Create a new project (Protected)
 export async function POST(request: Request) {
-  const auth = await verifyAuth(request);
-  if ('error' in auth) {
-    return NextResponse.json(
-      { success: false, message: auth.error },
-      { status: auth.status }
-    );
-  }
-
   try {
     const body = await request.json();
-    const { name, description, startDate, endDate, status, companyId } = body;
-
-    if (!name || !companyId) {
-      return NextResponse.json({ success: false, message: 'Name and companyId are required' }, { status: 400 });
-    }
-
-    const newProject = await prisma.project.create({
-      data: {
-        name,
-        description,
-        startDate: startDate ? new Date(startDate) : new Date(),
-        endDate: endDate ? new Date(endDate) : null,
-        status: status ?? 'PLANNED',
-        companyId,
-      },
-      include: {
-        company: true,
-      },
+    
+    // Database save (Prisma):
+    /*
+    const newProj = await prisma.project.create({
+      data: { ...body }
     });
+    */
 
-    return NextResponse.json({ success: true, data: newProject }, { status: 201 });
+    const newEntry = {
+      id: Date.now(),
+      ...body,
+    };
+
+    dbProjects.unshift(newEntry);
+
+    return NextResponse.json({ success: true, data: newEntry });
   } catch (error) {
-    console.error('Error creating project:', error);
-    return NextResponse.json({ success: false, error: 'Failed to create project' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Failed to save' }, { status: 500 });
   }
 }

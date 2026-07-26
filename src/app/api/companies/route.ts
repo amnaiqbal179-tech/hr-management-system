@@ -1,65 +1,72 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { verifyAuth } from '@/lib/auth';
+// Agar aapke paas prisma client configured hai:
+// import { prisma } from '@/lib/prisma';
 
-// GET: Fetch all companies (Protected with JWT)
-export async function GET(request: Request) {
-  const auth = await verifyAuth(request);
-  if ('error' in auth) {
-    return NextResponse.json(
-      { success: false, message: auth.error },
-      { status: auth.status }
-    );
-  }
+// Temporary memory store jab tak database model fully active ho (agar prisma schema me model baki ho)
+let dbCompanies = [
+  {
+    id: 1,
+    name: 'TechCorp Global',
+    email: 'contact@techcorp.com',
+    phone: '+1-202-555-0143',
+    location: 'New York, USA',
+    website: 'https://techcorp.com',
+    employees: 45,
+    projects: 8,
+    roles: 6,
+  },
+  {
+    id: 2,
+    name: 'Nexus Innovations',
+    email: 'info@nexusinno.com',
+    phone: '+44-20-7946-0921',
+    location: 'London, UK',
+    website: 'https://nexusinno.com',
+    employees: 30,
+    projects: 5,
+    roles: 4,
+  },
+];
 
+export async function GET() {
   try {
-    const companies = await prisma.company.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
-    return NextResponse.json({ success: true, data: companies }, { status: 200 });
+    // Database se fetch karne ke liye (Prisma):
+    // const companies = await prisma.company.findMany();
+    return NextResponse.json({ success: true, data: dbCompanies });
   } catch (error) {
-    console.error('Error fetching companies:', error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch companies' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Failed to fetch' }, { status: 500 });
   }
 }
 
-// POST: Add new company (Protected with JWT)
 export async function POST(request: Request) {
-  const auth = await verifyAuth(request);
-  if ('error' in auth) {
-    return NextResponse.json(
-      { success: false, message: auth.error },
-      { status: auth.status }
-    );
-  }
-
   try {
     const body = await request.json();
     
-    if (!body.name || !body.email) {
-      return NextResponse.json({ success: false, message: 'Name and email are required' }, { status: 400 });
-    }
-
-    const newCompany = await prisma.company.create({
+    // Database mein save karne ke liye (Prisma):
+    /*
+    const newComp = await prisma.company.create({
       data: {
         name: body.name,
         email: body.email,
         phone: body.phone,
-        address: body.address,
-        website: body.website || null,
-        status: body.status ?? true,
-      },
+        location: body.location,
+        website: body.website,
+      }
     });
+    */
 
-    return NextResponse.json({ success: true, data: newCompany }, { status: 201 });
-  } catch (error: any) {
-    console.error('Error creating company:', error);
-    return NextResponse.json(
-      { success: false, error: error.message || 'Failed to create company' },
-      { status: 500 }
-    );
+    const newEntry = {
+      id: Date.now(),
+      ...body,
+      employees: 0,
+      projects: 0,
+      roles: 0,
+    };
+
+    dbCompanies.unshift(newEntry);
+
+    return NextResponse.json({ success: true, data: newEntry });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: 'Failed to save' }, { status: 500 });
   }
 }

@@ -1,53 +1,88 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
 import bcrypt from 'bcryptjs';
-import { generateToken } from '@/lib/auth';
+import jwt from 'jsonwebtoken';
 
-export async function POST(req: Request) {
+const connectionString = process.env.DATABASE_URL;
+const pool = new Pool({ connectionString });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
+
+const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-123';
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'super-secret-refresh-key-456';
+
+export async function POST(request: Request) {
   try {
-    const { email, password } = await req.json();
+    const body = await request.json();
+    const { email, password } = body;
 
     if (!email || !password) {
-      return NextResponse.json({ message: "Email and password are required" }, { status: 400 });
+      return NextResponse.json(
+        { success: false, message: 'Email and password are required' },
+        { status: 400 }
+      );
     }
 
-    // Find user by email
     const user = await prisma.user.findUnique({
       where: { email },
     });
 
-    // Use generic error messages for security
-    if (!user || !user.isActive) {
-      return NextResponse.json({ message: "Invalid credentials" }, { status: 401 });
+    if (!user) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid email or password' },
+        { status: 401 }
+      );
     }
 
-    // Compare provided password with stored secure hash
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
 
     if (!isPasswordValid) {
-      return NextResponse.json({ message: "Invalid credentials" }, { status: 401 });
+      return NextResponse.json(
+        { success: false, message: 'Invalid email or password' },
+        { status: 401 }
+      );
     }
 
-    // Generate JWT token with minimal required payload claims
-    const token = generateToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
+    // 1. Access Token (Short expiry: 15 minutes)
+    const accessToken = jwt.sign(
+      { userId: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '15m' }
+    );
+
+    // 2. Refresh Token (Long expiry: 7 days)
+    const refreshToken = jwt.sign(
+      { userId: user.id },
+      JWT_REFRESH_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    // Database mein refresh token save karein
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { refreshToken },
     });
 
-    return NextResponse.json({
-      message: "Login successful",
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    }, { status: 200 });
+    const safeUser = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    };
 
-  } catch (error) {
-    console.error("Login API error:", error);
-    return NextResponse.json({ message: "Internal server error" }, { status: 500 });
+    return NextResponse.json({
+      success: true,
+      accessToken,
+      refreshToken,
+      user: safeUser,
+    });
+  } catch (error: any) {
+    console.error('Login error:', error);
+    return NextResponse.json(
+      { success: false, message: error.message || 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

@@ -1,6 +1,5 @@
 datasource db {
   provider = "postgresql"
-  
 }
 
 generator client {
@@ -35,6 +34,7 @@ model User {
   passwordHash String
   role         String   @default("ADMIN")
   isActive     Boolean  @default(true)
+  refreshToken String?  // <-- Yeh naya field add kiya gaya hai
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
@@ -113,7 +113,7 @@ model Salary {
   employee      Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   company       Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
 
-  @@unique([employeeId, month, year]) // Rule: Only one salary record per employee per month/year
+  @@unique([employeeId, month, year])
 }
 
 model Project {
@@ -135,11 +135,11 @@ model ProjectEmployee {
   id         String   @id @default(uuid())
   projectId  String
   employeeId String
-  role       String   // e.g. "Frontend Developer", "Project Manager"
+  role       String   
   assignedAt DateTime @default(now())
 
   project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
-  @@unique([projectId, employeeId]) // Rule: Same employee cannot be assigned to the same project twice
+  @@unique([projectId, employeeId])
 }

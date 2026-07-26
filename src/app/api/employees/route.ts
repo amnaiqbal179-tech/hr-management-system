@@ -1,80 +1,30 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { verifyAuth } from '@/lib/auth';
 
-// GET: Fetch all employees (Protected with JWT)
-export async function GET(request: Request) {
-  // 1. Check authentication token
-  const auth = await verifyAuth(request);
-  if ('error' in auth) {
-    return NextResponse.json(
-      { success: false, message: auth.error },
-      { status: auth.status }
-    );
-  }
+let dbEmployees = [
+  { id: 'MZ-002', name: 'Hina Ali', email: 'hinaali@gmail.com', department: 'Amna company', designation: 'UI/UX Designer', mobile: '3766549223', doj: 'Jul 4, 2024' },
+  { id: 'MZ-010', name: 'Areeba Murtaza', email: 'areeba@gmail.com', department: 'Nexus Innovations', designation: 'UI/UX Designer', mobile: '98765345', doj: 'Jul 1, 2026' },
+  { id: 'MZ-014', name: 'Urwa Bilal', email: 'urwabilal99@gmail.com', department: 'TechCorp Global', designation: 'Finance Officer', mobile: '03126284056', doj: 'Jul 1, 2026' },
+  { id: 'MZ-004', name: 'Sanam Iqbal', email: 'amnaiqbal179@gmail.com', department: 'TechCorp Global', designation: 'Finance Officer', mobile: '03126284056', doj: 'Jul 1, 2026' },
+];
 
+export async function GET() {
   try {
-    const employees = await prisma.employee.findMany({
-      include: {
-        company: true,
-        designation: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    return NextResponse.json({ success: true, data: employees });
+    return NextResponse.json({ success: true, data: dbEmployees });
   } catch (error) {
-    console.error("Fetch employees error:", error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch employees' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Failed to fetch' }, { status: 500 });
   }
 }
 
-// POST: Add new employee (Protected with JWT)
 export async function POST(request: Request) {
-  // 1. Check authentication token
-  const auth = await verifyAuth(request);
-  if ('error' in auth) {
-    return NextResponse.json(
-      { success: false, message: auth.error },
-      { status: auth.status }
-    );
-  }
-
   try {
     const body = await request.json();
-
-    // Basic validation
-    if (!body.employeeCode || !body.firstName || !body.email) {
-      return NextResponse.json(
-        { success: false, message: 'Missing required employee fields' },
-        { status: 400 }
-      );
-    }
-
-    const newEmployee = await prisma.employee.create({
-      data: {
-        employeeCode: body.employeeCode,
-        firstName: body.firstName,
-        lastName: body.lastName,
-        email: body.email,
-        phone: body.phone,
-        address: body.address,
-        joiningDate: body.joiningDate ? new Date(body.joiningDate) : new Date(),
-        status: body.status || 'ACTIVE',
-        companyId: body.companyId,
-        designationId: body.designationId,
-        managerId: body.managerId || null,
-      },
-    });
-
-    return NextResponse.json({ success: true, data: newEmployee }, { status: 201 });
-  } catch (error: any) {
-    console.error("Create employee error:", error);
-    return NextResponse.json(
-      { success: false, error: error.message || 'Failed to create employee' },
-      { status: 500 }
-    );
+    const newEntry = {
+      id: `MZ-0${Math.floor(10 + Math.random() * 90)}`,
+      ...body,
+    };
+    dbEmployees.unshift(newEntry);
+    return NextResponse.json({ success: true, data: newEntry });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: 'Failed to save' }, { status: 500 });
   }
 }

@@ -1,67 +1,46 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { Pool } from 'pg';
-import { verifyAuth } from '@/lib/auth';
+// Agar prisma use karna ho:
+// import { prisma } from '@/lib/prisma';
 
-const connectionString = process.env.DATABASE_URL;
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+let dbDesignations = [
+  { id: 1, sNo: 1, branchName: 'TechCorp Global', department: 'Technology', designationName: 'ABS' },
+  { id: 2, sNo: 2, branchName: 'TechCorp Global', department: 'Technology', designationName: 'ACDET' },
+  { id: 3, sNo: 3, branchName: 'TechCorp Global', department: 'Technology', designationName: 'ABC' },
+  { id: 4, sNo: 4, branchName: 'Nexus Innovations', department: 'Technology', designationName: 'Finance Officer' },
+  { id: 5, sNo: 5, branchName: 'Nexus Innovations', department: 'Technology', designationName: 'UI/UX Designer' },
+];
 
-// GET: Fetch all designations (Protected with JWT)
-export async function GET(request: Request) {
-  // 1. Verify Authentication Token
-  const auth = await verifyAuth(request);
-  if ('error' in auth) {
-    return NextResponse.json(
-      { success: false, message: auth.error },
-      { status: auth.status }
-    );
-  }
-
+export async function GET() {
   try {
-    const designations = await prisma.designation.findMany({
-      include: {
-        company: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    return NextResponse.json({ success: true, data: designations });
+    // Database fetch (Prisma):
+    // const designations = await prisma.designation.findMany();
+    return NextResponse.json({ success: true, data: dbDesignations });
   } catch (error) {
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch designations' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Failed to fetch' }, { status: 500 });
   }
 }
 
-// POST: Add new designation (Protected with JWT)
 export async function POST(request: Request) {
-  // 1. Verify Authentication Token
-  const auth = await verifyAuth(request);
-  if ('error' in auth) {
-    return NextResponse.json(
-      { success: false, message: auth.error },
-      { status: auth.status }
-    );
-  }
-
   try {
     const body = await request.json();
-    const newDesignation = await prisma.designation.create({
-      data: {
-        title: body.title,
-        description: body.description || null,
-        companyId: body.companyId,
-      },
+    
+    // Database save (Prisma):
+    /*
+    const newDesig = await prisma.designation.create({
+      data: { ...body }
     });
+    */
 
-    return NextResponse.json({ success: true, data: newDesignation }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message || 'Failed to create designation' },
-      { status: 500 }
-    );
+    const newEntry = {
+      id: Date.now(),
+      sNo: dbDesignations.length + 1,
+      ...body,
+    };
+
+    dbDesignations.unshift(newEntry);
+
+    return NextResponse.json({ success: true, data: newEntry });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: 'Failed to save' }, { status: 500 });
   }
 }

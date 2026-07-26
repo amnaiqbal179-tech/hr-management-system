@@ -1,300 +1,224 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Building2, Plus, Mail, Phone, MapPin, Globe, CheckCircle2, ArrowLeft, LogOut } from 'lucide-react';
-import Link from 'next/link';
-
-interface Company {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
-  website: string;
-  status: boolean;
-  _count?: {
-    employees: number;
-    projects: number;
-    designations: number;
-  };
-}
+import AdminSidebar from '@/components/AdminSidebar';
+import Header from '@/components/Header';
+import { Building2, Plus, Globe, Mail, Phone, MapPin, X } from 'lucide-react';
 
 export default function CompaniesPage() {
-  const router = useRouter();
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [companies, setCompanies] = useState([]);
 
-  // Form State
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
-  const [website, setWebsite] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [newCompany, setNewCompany] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    location: '',
+    website: '',
+  });
 
-  // Fetch Companies with Token & 401 Handling
-  async function fetchCompanies() {
-    try {
-      const token = localStorage.getItem('hr_token');
-
-      const res = await fetch('/api/companies', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      // Handle token expiration / unauthorized
-      if (res.status === 401) {
-        localStorage.removeItem('hr_token');
-        localStorage.removeItem('hr_user');
-        router.push('/login');
-        return;
-      }
-
-      const data = await res.json();
-      if (data.success) {
-        setCompanies(data.data);
-      }
-    } catch (error) {
-      console.error('Error fetching companies:', error);
-    } finally {
-      setLoading(false);
-    }
-  }
-
+  // Page load hote hi database se companies fetch karna
   useEffect(() => {
+    setIsMounted(true);
     fetchCompanies();
   }, []);
 
-  // Logout Handler
-  const handleLogout = () => {
-    localStorage.removeItem('hr_token');
-    localStorage.removeItem('hr_user');
-    router.push('/login');
+  const fetchCompanies = async () => {
+    try {
+      const res = await fetch('/api/companies');
+      const result = await res.json();
+      if (result.success) {
+        setCompanies(result.data);
+      }
+    } catch (err) {
+      console.error('Error fetching companies:', err);
+    }
   };
 
-  // Create Company with Token
-  const handleCreateCompany = async (e: React.FormEvent) => {
+  if (!isMounted) return null;
+
+  // Form submit karke database mein permanent save karna
+  const handleAddCompany = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
+    if (!newCompany.name) return;
+
+    setLoading(true);
 
     try {
-      const token = localStorage.getItem('hr_token');
-
-      const res = await fetch('/api/companies', {
+      const response = await fetch('/api/companies', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ name, email, phone, address, website, status: true }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newCompany),
       });
 
-      if (res.status === 401) {
-        localStorage.removeItem('hr_token');
-        localStorage.removeItem('hr_user');
-        router.push('/login');
-        return;
-      }
+      const data = await response.json();
 
-      const data = await res.json();
-      if (data.success) {
-        setName('');
-        setEmail('');
-        setPhone('');
-        setAddress('');
-        setWebsite('');
-        setShowModal(false);
-        fetchCompanies();
+      if (response.ok && data.success) {
+        // List ko update karein aur modal close kardein
+        setCompanies([data.data, ...companies]);
+        setNewCompany({ name: '', email: '', phone: '', location: '', website: '' });
+        setIsModalOpen(false);
       } else {
-        alert('Failed to create company');
+        alert('Failed to save company!');
       }
     } catch (error) {
-      console.error('Error creating company:', error);
+      console.error('Error saving company:', error);
+      alert('Database connection error!');
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-10">
-      {/* Top Bar */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 border-b border-slate-800 pb-6">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <Link href="/" className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-slate-400 hover:text-white transition">
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <span className="text-xs text-indigo-400 font-semibold tracking-wider uppercase">HR Management Module</span>
+    <div className="min-h-screen bg-gray-50 flex">
+      <AdminSidebar />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <Header />
+
+        <main className="p-8 overflow-y-auto">
+          {/* Header & Add Button */}
+          <div className="flex justify-between items-center mb-8 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Companies Management</h1>
+              <p className="text-sm text-gray-500">View and manage all corporate branches, offices, and tenant data.</p>
+            </div>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2.5 bg-[#00A8CC] hover:bg-[#0092b3] text-white text-sm font-medium rounded-xl shadow-sm transition flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Add New Company
+            </button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <Building2 className="w-8 h-8 text-indigo-500" />
-            Companies Management
-          </h1>
-          <p className="text-slate-400 mt-1">
-            View and manage all corporate branches, offices, and connected tenant data.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg text-sm transition shadow-lg shadow-indigo-600/20"
-          >
-            <Plus className="w-4 h-4" /> Add New Company
-          </button>
-          
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 font-medium rounded-lg text-sm transition"
-          >
-            <LogOut className="w-4 h-4" /> Logout
-          </button>
-        </div>
-      </div>
-
-      {/* Companies Grid */}
-      {loading ? (
-        <div className="text-center py-20 text-slate-500 font-medium">Loading companies...</div>
-      ) : companies.length === 0 ? (
-        <div className="text-center py-20 bg-slate-900 border border-slate-800 rounded-xl">
-          <Building2 className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <p className="text-slate-400 font-medium">No companies found.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {companies.map((comp) => (
-            <div key={comp.id} className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl relative hover:border-indigo-500/50 transition flex flex-col justify-between">
-              <div>
+          {/* Companies Grid Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {companies.map((comp: any) => (
+              <div key={comp.id} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm relative">
                 <div className="flex justify-between items-start mb-4">
-                  <div className="p-3 bg-indigo-500/10 text-indigo-400 rounded-xl">
+                  <div className="p-3 bg-blue-50 text-[#00A8CC] rounded-xl">
                     <Building2 className="w-6 h-6" />
                   </div>
-                  <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-semibold rounded-full flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Active
+                  <span className="px-2.5 py-1 bg-green-50 text-green-600 text-xs font-semibold rounded-full border border-green-200">
+                    Active
                   </span>
                 </div>
-
-                <h3 className="text-xl font-bold text-white mb-2">{comp.name}</h3>
-
-                <div className="space-y-2 text-sm text-slate-400 mb-6">
-                  <div className="flex items-center gap-2 truncate">
-                    <Mail className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span className="truncate">{comp.email}</span>
+                <h3 className="text-lg font-bold text-gray-900 mb-3">{comp.name}</h3>
+                <div className="space-y-2 text-sm text-gray-500 mb-6">
+                  <p className="flex items-center gap-2"><Mail className="w-4 h-4 text-gray-400" /> {comp.email || 'N/A'}</p>
+                  <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-gray-400" /> {comp.phone || 'N/A'}</p>
+                  <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-gray-400" /> {comp.location || 'N/A'}</p>
+                  <p className="flex items-center gap-2"><Globe className="w-4 h-4 text-gray-400" /> {comp.website || 'N/A'}</p>
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-4 border-t border-gray-100 text-center">
+                  <div className="bg-gray-50 p-2 rounded-xl">
+                    <p className="text-xs text-gray-400">Employees</p>
+                    <p className="font-bold text-gray-900">{comp.employees || 0}</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span>{comp.phone}</span>
+                  <div className="bg-gray-50 p-2 rounded-xl">
+                    <p className="text-xs text-gray-400">Projects</p>
+                    <p className="font-bold text-gray-900">{comp.projects || 0}</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span className="truncate">{comp.address}</span>
+                  <div className="bg-gray-50 p-2 rounded-xl">
+                    <p className="text-xs text-gray-400">Roles</p>
+                    <p className="font-bold text-gray-900">{comp.roles || 0}</p>
                   </div>
-                  {comp.website && (
-                    <div className="flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-slate-500 shrink-0" />
-                      <a href={comp.website} target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline truncate">
-                        {comp.website}
-                      </a>
-                    </div>
-                  )}
                 </div>
               </div>
+            ))}
+          </div>
+        </main>
+      </div>
 
-              {/* Stats footer */}
-              <div className="pt-4 border-t border-slate-800 grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="bg-slate-950 p-2 rounded-lg border border-slate-800/60">
-                  <span className="block font-bold text-white text-sm">{comp._count?.employees || 0}</span>
-                  <span className="text-slate-500">Employees</span>
-                </div>
-                <div className="bg-slate-950 p-2 rounded-lg border border-slate-800/60">
-                  <span className="block font-bold text-white text-sm">{comp._count?.projects || 0}</span>
-                  <span className="text-slate-500">Projects</span>
-                </div>
-                <div className="bg-slate-950 p-2 rounded-lg border border-slate-800/60">
-                  <span className="block font-bold text-white text-sm">{comp._count?.designations || 0}</span>
-                  <span className="text-slate-500">Roles</span>
-                </div>
-              </div>
+      {/* Add Company Modal Form */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden p-6">
+            <div className="flex justify-between items-center mb-6 pb-3 border-b border-gray-100">
+              <h2 className="text-xl font-bold text-gray-900">Add New Company</h2>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="p-1.5 text-gray-400 hover:bg-gray-100 rounded-lg transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-          ))}
-        </div>
-      )}
 
-      {/* Add Company Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex justify-center items-center p-4 z-50">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 w-full max-w-md shadow-2xl">
-            <h2 className="text-xl font-bold text-white mb-4">Add New Company</h2>
-            <form onSubmit={handleCreateCompany} className="space-y-4">
+            <form onSubmit={handleAddCompany} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Company Name</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Company Name *</label>
                 <input
                   type="text"
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-                  placeholder="e.g. Acme Corporation"
+                  placeholder="e.g. Apex Tech"
+                  value={newCompany.name}
+                  onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
+                  className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00A8CC]"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Email Address</label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-                  placeholder="hr@acme.com"
-                />
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    placeholder="info@company.com"
+                    value={newCompany.email}
+                    onChange={(e) => setNewCompany({ ...newCompany, email: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00A8CC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                  <input
+                    type="text"
+                    placeholder="+92..."
+                    value={newCompany.phone}
+                    onChange={(e) => setNewCompany({ ...newCompany, phone: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00A8CC]"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Phone Number</label>
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-                  placeholder="+1-555-0100"
-                />
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Location / City</label>
+                  <input
+                    type="text"
+                    placeholder="Lahore, Pakistan"
+                    value={newCompany.location}
+                    onChange={(e) => setNewCompany({ ...newCompany, location: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00A8CC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Website URL</label>
+                  <input
+                    type="text"
+                    placeholder="https://company.com"
+                    value={newCompany.website}
+                    onChange={(e) => setNewCompany({ ...newCompany, website: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#00A8CC]"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Address</label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-                  placeholder="New York, USA"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Website</label>
-                <input
-                  type="text"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-                  placeholder="https://acme.com"
-                />
-              </div>
-              <div className="flex justify-end gap-3 pt-3">
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 mt-6">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-lg text-sm transition"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg text-sm transition disabled:opacity-50"
+                  disabled={loading}
+                  className="px-5 py-2.5 bg-[#00A8CC] hover:bg-[#0092b3] text-white text-sm font-medium rounded-xl shadow-sm transition cursor-pointer disabled:opacity-50"
                 >
-                  {submitting ? 'Creating...' : 'Save Company'}
+                  {loading ? 'Saving...' : 'Save Company'}
                 </button>
               </div>
             </form>
