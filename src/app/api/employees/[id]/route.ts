@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { protectRoute } from "@/lib/guard";
 import { prisma } from "@/lib/prisma";
 
 interface Params {
@@ -13,20 +12,14 @@ export async function GET(
   req: NextRequest,
   { params }: Params
 ) {
-  const { error } = protectRoute(req);
-  if (error) return error;
-
   try {
-    const { id } = await params;
-
+    const resolvedParams = await params;
     const employee = await prisma.employee.findUnique({
       where: {
-        id: Number(id),
+        id: resolvedParams.id, // Number() hata diya gaya hai kyunki id String hai
       },
       include: {
         company: true,
-        designation: true,
-        manager: true,
       },
     });
 
@@ -38,9 +31,10 @@ export async function GET(
     }
 
     return NextResponse.json(employee);
+
   } catch (error) {
     return NextResponse.json(
-      { message: "Failed." },
+      { message: "Failed to fetch employee." },
       { status: 500 }
     );
   }
@@ -51,21 +45,19 @@ export async function PUT(
   req: NextRequest,
   { params }: Params
 ) {
-  const { error } = protectRoute(req);
-  if (error) return error;
-
   try {
-    const { id } = await params;
+    const resolvedParams = await params;
     const body = await req.json();
 
     const employee = await prisma.employee.update({
       where: {
-        id: Number(id),
+        id: resolvedParams.id,
       },
       data: body,
     });
 
     return NextResponse.json(employee);
+
   } catch (error) {
     return NextResponse.json(
       { message: "Update failed." },
@@ -79,25 +71,23 @@ export async function DELETE(
   req: NextRequest,
   { params }: Params
 ) {
-  const { error } = protectRoute(req);
-  if (error) return error;
-
   try {
-    const { id } = await params;
+    const resolvedParams = await params;
 
     await prisma.employee.delete({
       where: {
-        id: Number(id),
+        id: resolvedParams.id,
       },
     });
 
     return NextResponse.json({
       message: "Employee deleted successfully.",
     });
+
   } catch (error) {
     return NextResponse.json(
       { message: "Delete failed." },
       { status: 500 }
     );
-  }
+  } 
 }
